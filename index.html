@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>할머니와 동생 클리커 게임 - 최종 버전</title>
+    <style>
+        /* CSS 스타일 */
+        body {
+            font-family: 'Arial', sans-serif;
+            text-align: center;
+            background: linear-gradient(to bottom right, #f5f5dc, #8b4513); 
+            background-attachment: fixed;
+            padding: 20px;
+            color: #333;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        #game-container {
+            max-width: 800px; 
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            border: 3px solid #6a1b9a;
+        }
+        h1 { color: #6a1b9a; }
+        #money-display {
+            font-size: 2.5em;
+            margin: 10px 0 20px;
+            color: #2e7d32;
+            font-weight: bold;
+        }
+        
+        /* 클릭 영역 스타일 */
+        #click-area-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        #main-click-area, #grandma-click-area, #sibling-click-area {
+            font-size: 5em;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        /* 막내 동생 강화 상태 표시 스타일 */
+        #max-sibling-status {
+            font-size: 0.3em; 
+            color: #03a9f4; 
+            font-weight: bold;
+            display: block; 
+            margin-top: -30px; 
+        }
+        
+        /* 업그레이드 및 버튼 스타일 */
+        .section-title {
+            color: #4a148c;
+            margin-top: 25px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 5px;
+        }
+        .upgrade-button {
+            padding: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            transition: background-color 0.3s;
+            font-weight: bold;
+            color: white;
+            width: 100%;
+            margin-bottom: 5px;
+        }
+        
+        /* 버튼 색상 */
+        #grandma-upgrade-button { background-color: #c2185b; }
+        #sibling-summon-button { background-color: #03a9f4; }
+        #sibling-upgrade-button { background-color: #0288d1; }
+        #main-level-up-button { background-color: #4CAF50; }
+        #coupon-button { background-color: #ff9800; margin-top: 15px; }
+        #pet-gacha-button { background-color: #3f51b5; margin-bottom: 15px; }
+
+        /* 💰 투자 시스템 (화면 분할 적용) */
+        #investment-wrapper {
+            display: flex; /* Flexbox 활성화 */
+            justify-content: space-between; 
+            gap: 10px; 
+            margin-bottom: 15px;
+        }
+        .investment-container {
+            flex: 1; 
+            border: 2px solid #e91e63;
+            padding: 10px;
+            border-radius: 10px;
+            background-color: #ffebee;
+            min-width: 0; 
+        }
+        .invest-button { background-color: #f44336; margin-top: 5px; }
+        .result-button { background-color: #673ab7; margin-top: 10px; }
+        .cancel-button { background-color: #757575; }
+        .invest-status { font-weight: bold; margin-top: 5px; color: #d32f2f; font-size: 0.9em; }
+        
+        /* 펫 시스템 스타일 */
+        #pet-system-container {
+            border: 2px solid #3f51b5;
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 20px;
+            background-color: #f0f8ff;
+        }
+        #pet-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 10px;
+            gap: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px dashed #aaa;
+            padding: 5px;
+            border-radius: 5px;
+        }
+        .pet-item {
+            padding: 5px 10px;
+            border: 2px solid #ccc;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+        .pet-item.equipped {
+            border-color: #4CAF50;
+            background-color: #e8f5e9;
+            box-shadow: 0 0 5px #4CAF50;
+        }
+        #equipped-pet-display {
+            font-size: 1.2em;
+            margin-top: 10px;
+            font-weight: bold;
+            color: #3f51b5;
+        }
+
+        .info-text {
+            font-size: 0.9em;
+            color: #777;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body onload="loadGame()">
+
+    <div id="game-container">
+        <h1>🏡 할머니와 동생 클리커</h1>
+        <div id="money-display">잔액: <span id="money-count">0</span>원</div>
+        
+        <div id="click-area-wrapper">
+            <span id="main-click-area" onclick="clickMoney(1)">🤑</span>
+            <span id="grandma-click-area" onclick="triggerGrandmaBonus()">👵</span>
+            <span style="position: relative;">
+                <span id="sibling-click-area" onclick="clickMoney(3)">😁</span>
+                <span id="max-sibling-status"></span>
+            </span>
+        </div>
+        
+        <div class="info-text">클릭당: <span id="click-per-tap">10,000</span>원</div>
+        <div class="info-text" style="color: #e91e63;">
+            👵 할머니 보너스 쿨타임: <span id="grandma-cooldown-text">60초</span>
+        </div>
+
+        <h2 class="section-title">💰 투자 및 도박 시스템</h2>
+        
+        <div id="investment-wrapper">
+            
+            <div class="investment-container">
+                <h3>주식 (60% / 5배)</h3>
+                <div id="stock-status" class="invest-status">투자하지 않음</div>
+                <button class="upgrade-button invest-button" onclick="startInvestment('stock')">주식 투자 시작</button>
+                <button class="upgrade-button cancel-button" onclick="cancelInvestment('stock')">투자금 회수</button>
+            </div>
+
+            <div class="investment-container">
+                <h3>비트코인 (40% / 15배)</h3>
+                <div id="bitcoin-status" class="invest-status">투자하지 않음</div>
+                <button class="upgrade-button invest-button" onclick="startInvestment('bitcoin')">비트코인 투자 시작</button>
+                <button class="upgrade-button cancel-button" onclick="cancelInvestment('bitcoin')">투자금 회수</button>
+            </div>
+
+            <div class="investment-container">
+                <h3>도박 (10% / 1억배)</h3>
+                <div id="gamble-status" class="invest-status">투자하지 않음</div>
+                <button class="upgrade-button invest-button" onclick="startInvestment('gamble')">도박 시작</button>
+                <button class="upgrade-button cancel-button" onclick="cancelInvestment('gamble')">투자금 회수</button>
+            </div>
+            
+        </div>
+        
+        <button class="upgrade-button result-button" onclick="checkInvestmentResult()">
+            🎁 투자/도박 결과 확인 (수익 정산)
+        </button>
+
+        <h2 class="section-title">✨ 펫 시스템</h2>
+        <button id="pet-gacha-button" class="upgrade-button" onclick="rollGacha()">
+            펫 뽑기 (비용: 100,000원)
+        </button>
+
+        <div id="pet-system-container">
+            <h3>펫 저장소</h3>
+            <div id="pet-list">
+                </div>
+        </div>
+
+        <div id="equipped-pet-display">
+            장착 펫: 없음
+        </div>
+        
+        <h2 class="section-title">주 수입 레벨업 (레벨: <span id="main-level">1</span>)</h2>
+        <button id="main-level-up-button" class="upgrade-button" onclick="upgradeMainClick()">
+            레벨업 (비용: <span id="main-cost">50,000</span>원)
+        </button>
+
+        <h2 class="section-title">👵 할머니 레벨업 (레벨: <span id="grandma-level">1</span>)</h2>
+        <button id="grandma-upgrade-button" class="upgrade-button" onclick="upgradeGrandma()">
+            쿨타임 감소 레벨업 (비용: <span id="grandma-cost">100,000</span>원, 5초 감소)
+        </button>
+
+        <h2 class="section-title">😁 동생 소환 (레벨: <span id="sibling-level">1</span>)</h2>
+        <button id="sibling-summon-button" class="upgrade-button" onclick="summonSibling()">
+            동생 소환 (1분 3배 수익)
+            <br>
+            <span id="sibling-cost-text">비용: 100,000원</span> | 남은 시간: <span id="sibling-timer">0</span>초
+        </button>
+        <button id="sibling-upgrade-button" class="upgrade-button" onclick="upgradeSibling()">
+            소환 비용 감소 레벨업 (비용: 50,000원, 10,000원 감소)
+        </button>
+
+        <button id="coupon-button" class="upgrade-button" onclick="enterCouponCode()">
+            🎁 쿠폰 코드 입력
+        </button>
+
+        <div class="info-text" id="save-status"></div>
+    </div>
+    
+    <div id="skull-overlay">
+        <div id="skull-text">☠️</div>
+    </div>
+
+
+    <script>
+        // --- 1. 변수 설정 ---
+        const QUADRILLION = 10000000000000000; // 1경 (10^16)
+        const EXA = 100000000000000000000; // 1해 (10^20) - 요청하신 레벨
+
+        // 🚨 초기 설정 (이전 요청사항 유지) 🚨
+        let money = QUADRILLION; // 시작 잔액 1경
+        let mainLevel = EXA;     // 시작 레벨 1해
+        
+        // 메인 클릭 레벨 (🤑)
+        let mainBaseProfit = 10000;
+        let mainCost = 50000 + (mainLevel - 1) * 10000; // 레벨에 맞춘 초기 비용
+
+        // 할머니 보너스 레벨 (👵)
+        let grandmaLevel = 1;
+        let grandmaBaseCooldown = 60; 
+        let grandmaCooldown = grandmaBaseCooldown;
+        let grandmaBonus = 50000;
+        let grandmaCost = 100000;
+        let lastGrandmaTime = 0; 
+
+        // 동생 소환 레벨 (😁)
+        let siblingLevel = 1;
+        let siblingDuration = 60; 
+        let siblingCost = 100000;
+        let siblingActiveUntil = 0; 
+        let isSiblingMaxed = false; 
+
+        // 쿠폰 및 펫 시스템
+        let usedCoupons = [];
+        let petInventory = [];
+        let equippedPet = null; 
+
+        const PET_GACHA_COST = 100000;
+        const PET_RATES = [
+            { emoji: '🦧', multiplier: 10, rate: 30 },
+            { emoji: '🐩', multiplier: 20, rate: 20 },
+            { emoji: '🐅', multiplier: 30, rate: 15 },
+            { emoji: '🐫', multiplier: 40, rate: 10 },
+            { emoji: '🦅', multiplier: 50, rate: 3 },
+            { emoji: '🐉', multiplier: 100, rate: 5, couponOnly: true }, 
+            { emoji: '🦖', multiplier: 500000000, rate: 1 }, 
+            { emoji: '🤷', multiplier: 1, rate: 16 } 
+        ];
+
+        // 💰 투자 및 도박 시스템 변수
+        const INVESTMENT_TYPES = {
+            stock: { successRate: 60, multiplier: 5, name: "주식" },
+            bitcoin: { successRate: 40, multiplier: 15, name: "비트코인" },
+            gamble: { successRate: 10, multiplier: 100000000, name: "대박 도박" } // 1억배
+        };
+        
+        let investmentData = {
+            stock: { investedAmount: 0, result: null, id: 'stock-status' },
+            bitcoin: { investedAmount: 0, result: null, id: 'bitcoin-status' },
+            gamble: { investedAmount: 0, result: null, id: 'gamble-status' }
+        };
+
+        // --- 2. 유틸리티 함수 ---
+
+        function formatMoney(num) {
+            const numAbs = Math.abs(Number(num));
+            
+            // 1경 이상 단위 (큰 수 처리)
+            const units = [
+                { value: 1000000000000000000000000000000, symbol: '데' }, // 10^30
+                { value: 1000000000000000000000000000, symbol: '해' },   // 10^27
+                { value: 1000000000000000000000000, symbol: '자' },     // 10^24
+                { value: 1000000000000000000000, symbol: '양' },       // 10^21
+                { value: EXA, symbol: '해' },                          // 10^20
+                { value: 1000000000000000000, symbol: '구' },         // 10^18
+                { value: QUADRILLION, symbol: '경' },                  // 10^16
+                { value: 1000000000000, symbol: '조' },                  // 10^12
+                { value: 100000000, symbol: '억' }                       // 10^8
+            ];
+
+            for (let i = 0; i < units.length; i++) {
+                if (numAbs >= units[i].value) {
+                    return (num / units[i].value).toFixed(2).toLocaleString() + units[i].symbol;
+                }
+            }
+            return Number(num).toLocaleString();
+        }
+
+        function updateDisplay() {
+            // 1. 돈 표시
+            document.getElementById('money-count').innerText = formatMoney(money);
+            
+            // 2. 수익 계산
+            let mainProfit = mainBaseProfit + (mainLevel - 1) * 10000;
+            
+            if (equippedPet) {
+                mainProfit *= equippedPet.multiplier;
+            }
+            
+            if (isSiblingMaxed) {
+                mainProfit *= 100; // 100배
+            }
+
+            document.getElementById('click-per-tap').innerText = formatMoney(mainProfit);
+            
+            // 3. 레벨 및 비용 표시
+            document.getElementById('main-level').innerText = formatMoney(mainLevel);
+            document.getElementById('main-cost').innerText = formatMoney(mainCost);
+            document.getElementById('grandma-level').innerText = grandmaLevel;
+            document.getElementById('grandma-cost').innerText = formatMoney(grandmaCost);
+            document.getElementById('sibling-level').innerText = siblingLevel;
+            document.getElementById('sibling-cost-text').innerText = formatMoney(siblingCost) + '원';
+
+            // 4. 버튼 활성화/비활성화
+            document.getElementById('main-level-up-button').disabled = money < mainCost;
+            document.getElementById('grandma-upgrade-button').disabled = money < grandmaCost;
+            document.getElementById('sibling-summon-button').disabled = money < siblingCost;
+            document.getElementById('sibling-upgrade-button').disabled = money < 50000;
+            document.getElementById('pet-gacha-button').disabled = money < PET_GACHA_COST;
+
+            // 5. 펫 장착 상태 표시
+            document.getElementById('equipped-pet-display').innerText = equippedPet 
+                ? `장착 펫: ${equippedPet.emoji} ${equippedPet.multiplier.toLocaleString()}배`
+                : '장착 펫: 없음';
+
+            // 6. 막내 동생 강화 상태 표시 및 아이콘 변경
+            const siblingIcon = document.getElementById('sibling-click-area');
+            const maxStatusText = document.getElementById('max-sibling-status');
+            
+            if (isSiblingMaxed) {
+                siblingIcon.textContent = '🫠';
+                maxStatusText.textContent = '강화됨';
+            } else {
+                siblingIcon.textContent = '😁';
+                maxStatusText.textContent = '';
+            }
+
+            // 7. 투자 상태 표시 업데이트
+            for (const type in investmentData) {
+                const data = investmentData[type];
+                const statusElement = document.getElementById(data.id);
+                if (data.investedAmount > 0) {
+                    statusElement.innerText = `${INVESTMENT_TYPES[type].name} 투자 중: ${formatMoney(data.investedAmount)}원`;
+                    statusElement.classList.remove('invest-success', 'invest-fail');
+                } else {
+                    statusElement.innerText = '투자하지 않음';
+                    statusElement.classList.remove('invest-success', 'invest-fail');
+                }
+            }
+        }
+
+        // --- 3. 핵심 게임 로직 (클릭, 업그레이드) ---
+
+        function clickMoney(multiplier) {
+            let profit = mainBaseProfit + (mainLevel - 1) * 10000;
+            if (equippedPet) { profit *= equippedPet.multiplier; }
+            if (isSiblingMaxed) { profit *= 100; }
+            const now = Date.now();
+            if (siblingActiveUntil > now) {
+                if (multiplier === 1) { profit *= 3; }
+            }
+            money += profit * (multiplier === 3 ? 3 : 1);
+            
+            const mainArea = document.getElementById('main-click-area');
+            mainArea.style.transform = 'scale(0.9) rotate(5deg)';
+            setTimeout(() => { mainArea.style.transform = 'scale(1) rotate(0deg)'; }, 100);
+            updateDisplay();
+        }
+
+        function upgradeMainClick() {
+            if (money >= mainCost) {
+                money -= mainCost;
+                mainLevel += 1;
+                mainCost += 10000; 
+                updateDisplay();
+            } else { alert('잔액이 부족합니다!'); }
+        }
+        function upgradeGrandma() {
+            if (money >= grandmaCost) {
+                money -= grandmaCost;
+                grandmaLevel += 1;
+                grandmaCooldown = Math.max(5, grandmaCooldown - 5); 
+                updateDisplay();
+            } else { alert('잔액이 부족합니다!'); }
+        }
+        function upgradeSibling() {
+            const upgradeCost = 50000;
+            if (money >= upgradeCost) {
+                money -= upgradeCost;
+                siblingLevel += 1;
+                siblingCost = Math.max(10000, siblingCost - 10000); 
+                updateDisplay();
+            } else { alert('잔액이 부족합니다!'); }
+        }
+        function triggerGrandmaBonus() {
+             const now = Date.now();
+            const elapsedTime = (now - lastGrandmaTime) / 1000; 
+            
+            if (elapsedTime >= grandmaCooldown) {
+                const grandmaArea = document.getElementById('grandma-click-area');
+                grandmaArea.style.transform = 'scale(0.9)';
+                setTimeout(() => { grandmaArea.style.transform = 'scale(1)'; }, 100);
+                showSkullOverlay(grandmaBonus);
+                lastGrandmaTime = now;
+                updateDisplay(); 
+            } else {
+                alert('아직 쿨타임이 ' + (grandmaCooldown - elapsedTime).toFixed(0) + '초 남았습니다.');
+            }
+        }
+        function summonSibling() {
+            if (money >= siblingCost) {
+                money -= siblingCost;
+                const now = Date.now();
+                siblingActiveUntil = now + (siblingDuration * 1000); 
+                document.getElementById('sibling-click-area').style.display = 'inline-block';
+                updateDisplay();
+            } else { alert('잔액이 부족합니다!'); }
+        }
+        function showSkullOverlay(reward) {
+            const overlay = document.getElementById('skull-overlay');
+            const skullText = document.getElementById('skull-text');
+            overlay.style.opacity = 0; overlay.style.display = 'flex'; skullText.style.opacity = 0;
+            setTimeout(() => {
+                overlay.style.opacity = 1;
+                skullText.style.animation = 'skullFade 1.5s forwards'; 
+            }, 10);
+            setTimeout(() => {
+                money += reward;
+                updateDisplay();
+                overlay.style.opacity = 0;
+                setTimeout(() => { overlay.style.display = 'none'; }, 500);
+            }, 1500);
+        }
+
+        // --- 4. 쿠폰 시스템 ---
+
+        function enterCouponCode() {
+            const inputCode = prompt("쿠폰 코드를 입력하세요. (대소문자 구분 없음)");
+            if (!inputCode) return;
+            const normalizedCode = inputCode.toUpperCase();
+            
+            if (usedCoupons.includes(normalizedCode) && normalizedCode !== 'JUST GAME') {
+                alert(`[${inputCode}] 코드는 이미 사용하셨습니다!`);
+                return;
+            }
+
+            let rewardMessage = '';
+            let isValidCode = true;
+
+            switch (normalizedCode) {
+                // 🚀 요청하신 'Q' 쿠폰 코드 추가
+                case 'Q': 
+                    const levelUpAmountQ = EXA; // 1해 (10^20)
+                    mainLevel += levelUpAmountQ; 
+                    mainCost = 50000 + (mainLevel - 1) * 10000; 
+                    rewardMessage = `주 수입 레벨이 ${formatMoney(levelUpAmountQ)} 상승했습니다! (1회용)`;
+                    usedCoupons.push(normalizedCode);
+                    break;
+                case 'JJJJJ': 
+                    const levelUpAmountJJJJJ = 1000000000000;
+                    mainLevel += levelUpAmountJJJJJ; 
+                    mainCost = 50000 + (mainLevel - 1) * 10000; 
+                    rewardMessage = `주 수입 레벨이 ${levelUpAmountJJJJJ.toLocaleString()} 상승했습니다! (1회용)`;
+                    usedCoupons.push(normalizedCode);
+                    break;
+                case 'J': 
+                    const levelUpAmountJ = 1000000;
+                    mainLevel += levelUpAmountJ; 
+                    mainCost = 50000 + (mainLevel - 1) * 10000; 
+                    rewardMessage = `주 수입 레벨이 ${levelUpAmountJ.toLocaleString()} 상승했습니다! (1회용)`;
+                    usedCoupons.push(normalizedCode);
+                    break;
+                case 'JJH':
+                    const levelUpAmountJJH = 150000;
+                    mainLevel += levelUpAmountJJH; 
+                    mainCost = 50000 + (mainLevel - 1) * 10000; 
+                    rewardMessage = `주 수입 레벨이 ${levelUpAmountJJH.toLocaleString()} 상승했습니다! (1회용)`;
+                    usedCoupons.push(normalizedCode);
+                    break;
+                case '1BBBBBBB!':
+                    money = money + 1 * QUADRILLION; // 1경
+                    rewardMessage = `1경(${formatMoney(1 * QUADRILLION)})을 받았습니다!`;
+                    usedCoupons.push(normalizedCode);
+                    break;
+                case 'JUST GAME':
+                    const usageCount = usedCoupons.filter(c => c === normalizedCode).length;
+                    if (usageCount >= 5) {
+                        alert(`[${inputCode}] 코드는 최대 5회까지만 사용할 수 있습니다.`);
+                        return;
+                    }
+                    money = money + 5 * QUADRILLION; // 5경
+                    rewardMessage = `${usageCount + 1}/5회 사용 완료. 5경(${formatMoney(5 * QUADRILLION)})을 받았습니다!`;
+                    usedCoupons.push(normalizedCode);
+                    break;
+                case 'HIDDEN':
+                    if (isSiblingMaxed) {
+                        alert("이미 막내 동생으로 강화되었습니다!");
+                        return;
+                    }
+                    isSiblingMaxed = true; 
+                    rewardMessage = "동생이 막내로 강화되어 클릭 수입이 100배 증가합니다! (1회용)";
+                    usedCoupons.push(normalizedCode);
+                    break;
+                case 'PETUPDATE':
+                    const dragonPet = PET_RATES.find(p => p.emoji === '🐉');
+                    if (petInventory.some(p => p.emoji === dragonPet.emoji)) {
+                        alert("이미 드래곤 펫을 가지고 있습니다.");
+                        return;
+                    }
+                    if (Math.random() * 100 < 5) { 
+                        petInventory.push(dragonPet);
+                        rewardMessage = `축하합니다! 5% 확률로 🐉 드래곤 펫을 획득했습니다! (100배)`;
+                    } else {
+                        rewardMessage = `아쉽게도 🐉 드래곤 펫 획득에 실패했습니다. 다음 기회를 노려보세요.`;
+                    }
+                    usedCoupons.push(normalizedCode);
+                    break;
+                default:
+                    alert(`[${inputCode}] 코드는 유효하지 않습니다.`);
+                    isValidCode = false;
+                    break;
+            }
+            
+            if (isValidCode) {
+                alert(`✅ 쿠폰 사용 완료!\n${rewardMessage}`);
+                saveGame();
+                updateDisplay();
+                updatePetList();
+            }
+        }
+
+        // --- 5. 펫 시스템 ---
+
+        function rollGacha() {
+            if (money < PET_GACHA_COST) {
+                alert(`돈이 ${formatMoney(PET_GACHA_COST)} 부족합니다!`);
+                return;
+            }
+            money -= PET_GACHA_COST;
+
+            const roll = Math.random() * 100; 
+            let cumulativeRate = 0;
+            let pet = null;
+
+            for (const p of PET_RATES) {
+                if (p.couponOnly) continue; 
+
+                cumulativeRate += p.rate;
+                if (roll < cumulativeRate) { 
+                    pet = p;
+                    break;
+                }
+            }
+            
+            if (pet) {
+                if (pet.emoji !== '🤷' || pet.multiplier > 1) { 
+                    petInventory.push(pet);
+                    alert(`🎉 축하합니다! ${pet.emoji} ${pet.multiplier.toLocaleString()}배 펫을 획득했습니다!`);
+                } else {
+                     alert(`💦 꽝! 아쉽게도 아무것도 획득하지 못했습니다.`);
+                }
+            } else {
+                alert(`💦 꽝! 아쉽게도 아무것도 획득하지 못했습니다.`);
+            }
+
+            saveGame();
+            updateDisplay();
+            updatePetList();
+        }
+
+        function updatePetList() {
+            const listElement = document.getElementById('pet-list');
+            listElement.innerHTML = ''; 
+
+            const uniquePets = petInventory.filter((pet, index, self) =>
+                index === self.findIndex((p) => p.emoji === pet.emoji)
+            );
+            
+            if (uniquePets.length === 0) {
+                 listElement.innerHTML = '펫이 없습니다.';
+            }
+
+            uniquePets.forEach(pet => {
+                const petElement = document.createElement('div');
+                petElement.className = 'pet-item';
+                petElement.textContent = `${pet.emoji} ${pet.multiplier.toLocaleString()}배`;
+                petElement.onclick = () => equipPet(pet);
+                
+                if (equippedPet && equippedPet.emoji === pet.emoji) {
+                    petElement.classList.add('equipped');
+                }
+                listElement.appendChild(petElement);
+            });
+        }
+
+        function equipPet(pet) {
+            if (equippedPet && equippedPet.emoji === pet.emoji) {
+                equippedPet = null;
+                alert(`${pet.emoji} 펫을 장착 해제했습니다.`);
+            } else {
+                equippedPet = pet;
+                alert(`${pet.emoji} 펫을 장착했습니다!`);
+            }
+            saveGame();
+            updateDisplay();
+            updatePetList();
+        }
+        
+        // --- 6. 투자/도박 로직 (돈 회수 기능 포함) ---
+
+        function startInvestment(type) {
+            const config = INVESTMENT_TYPES[type];
+            const currentData = investmentData[type];
+            
+            if (currentData.investedAmount > 0) {
+                alert(`${config.name} 투자는 이미 ${formatMoney(currentData.investedAmount)}원 진행 중입니다! 결과 확인 후 다시 투자하세요.`);
+                return;
+            }
+
+            let inputAmount;
+            const promptResult = prompt(`[${config.name}]에 투자할 금액을 입력하세요. (현재 잔액: ${formatMoney(money)}원)`);
+
+            if (promptResult === null || promptResult.trim() === "") return;
+
+            // 입력된 문자열을 숫자로 변환
+            inputAmount = Number(promptResult.replace(/,/g, '')); 
+            
+            if (isNaN(inputAmount) || inputAmount <= 0) {
+                alert("유효한 금액을 입력해주세요.");
+                return;
+            }
+
+            if (inputAmount > money) {
+                alert(`잔액(${formatMoney(money)}원)이 부족하여 ${formatMoney(inputAmount)}원을 투자할 수 없습니다.`);
+                return;
+            }
+
+            // 투자 확정 (돈 즉시 차감)
+            money -= inputAmount;
+            currentData.investedAmount = inputAmount;
+            currentData.result = null; 
+
+            alert(`${config.name}에 ${formatMoney(inputAmount)}원 투자 완료! 이제 '결과 확인' 버튼을 누르세요.`);
+            saveGame();
+            updateDisplay();
+        }
+
+        function cancelInvestment(type) {
+            const config = INVESTMENT_TYPES[type];
+            const currentData = investmentData[type];
+            
+            if (currentData.investedAmount === 0) {
+                alert(`[${config.name}] 투자는 진행 중이 아닙니다.`);
+                return;
+            }
+
+            // [핵심 로직] 결과 확인 전에는 투자금 전액 회수 가능
+            money += currentData.investedAmount;
+            alert(`${config.name} 투자금 ${formatMoney(currentData.investedAmount)}원을 성공적으로 회수했습니다.`);
+            
+            currentData.investedAmount = 0;
+            currentData.result = null;
+            
+            saveGame();
+            updateDisplay();
+        }
+
+        function checkInvestmentResult() {
+            let totalMessage = "=== 투자 및 도박 결과 ===\n";
+            let totalResultCount = 0;
+
+            for (const type in investmentData) {
+                const data = investmentData[type];
+                const config = INVESTMENT_TYPES[type];
+                
+                if (data.investedAmount > 0) {
+                    totalResultCount++;
+                    const roll = Math.random() * 100;
+                    let resultMessage = `[${config.name} - 투자금 ${formatMoney(data.investedAmount)}원]\n`;
+                    let finalReward = 0;
+                    
+                    if (roll < config.successRate) {
+                        // 성공 (투자금 * 배율)
+                        finalReward = data.investedAmount * config.multiplier;
+                        money += finalReward;
+                        resultMessage += `🎉 성공! ${config.multiplier.toLocaleString()}배 수익! (총 ${formatMoney(finalReward)}원 획득)`;
+                    } else {
+                        // 실패 (투자금 0원 획득)
+                        finalReward = 0;
+                        resultMessage += `😭 실패... 투자금 ${formatMoney(data.investedAmount)}원을 모두 잃었습니다.`;
+                    }
+                    
+                    data.investedAmount = 0; // 결과 확정
+                    totalMessage += resultMessage + "\n\n";
+                }
+            }
+
+            if (totalResultCount === 0) {
+                alert("현재 진행 중인 투자나 도박이 없습니다.");
+            } else {
+                alert(totalMessage + "✅ 정산 완료! 최종 잔액을 확인하세요.");
+            }
+
+            saveGame();
+            updateDisplay();
+        }
+
+        // --- 7. 자동 실행 및 세이브/로드 ---
+
+        function saveGame() {
+            const gameData = {
+                money: money,
+                mainLevel: mainLevel,
+                mainCost: mainCost,
+                grandmaLevel: grandmaLevel,
+                grandmaCooldown: grandmaCooldown,
+                lastGrandmaTime: lastGrandmaTime,
+                grandmaCost: grandmaCost,
+                siblingLevel: siblingLevel,
+                siblingCost: siblingCost,
+                siblingActiveUntil: siblingActiveUntil,
+                isSiblingMaxed: isSiblingMaxed, 
+                usedCoupons: usedCoupons,
+                petInventory: petInventory, 
+                equippedPetEmoji: equippedPet ? equippedPet.emoji : null,
+                investmentData: investmentData 
+            };
+            localStorage.setItem('grandmaClickerSave', JSON.stringify(gameData));
+            
+            const statusElement = document.getElementById('save-status');
+            statusElement.innerText = `게임이 ${new Date().toLocaleTimeString()}에 자동 저장되었습니다.`;
+        }
+
+        function loadGame() {
+            const savedData = localStorage.getItem('grandmaClickerSave');
+
+            if (savedData) {
+                const gameData = JSON.parse(savedData);
+                
+                // 로드 시, 저장된 데이터가 없으면 초기값(EXA 레벨, QUADRILLION 머니) 사용
+                money = gameData.money || QUADRILLION; 
+                mainLevel = gameData.mainLevel || EXA; 
+                mainCost = gameData.mainCost || (50000 + (mainLevel - 1) * 10000); 
+                grandmaLevel = gameData.grandmaLevel || 1;
+                grandmaCooldown = gameData.grandmaCooldown || 60;
+                lastGrandmaTime = gameData.lastGrandmaTime || 0;
+                grandmaCost = gameData.grandmaCost || 100000;
+                siblingLevel = gameData.siblingLevel || 1;
+                siblingCost = gameData.siblingCost || 100000;
+                siblingActiveUntil = gameData.siblingActiveUntil || 0;
+                isSiblingMaxed = gameData.isSiblingMaxed || false; 
+                usedCoupons = gameData.usedCoupons || []; 
+                petInventory = gameData.petInventory || []; 
+                
+                investmentData = gameData.investmentData || {
+                    stock: { investedAmount: 0, result: null, id: 'stock-status' },
+                    bitcoin: { investedAmount: 0, result: null, id: 'bitcoin-status' },
+                    gamble: { investedAmount: 0, result: null, id: 'gamble-status' }
+                };
+
+
+                if (gameData.equippedPetEmoji) {
+                    const petTemplate = PET_RATES.find(p => p.emoji === gameData.equippedPetEmoji);
+                    
+                    if (petTemplate) {
+                         equippedPet = petInventory.find(p => p.emoji === gameData.equippedPetEmoji) || petTemplate;
+                    } else {
+                         equippedPet = null;
+                    }
+                } else {
+                    equippedPet = null;
+                }
+                
+                document.getElementById('save-status').innerText = '저장된 게임을 불러왔습니다.';
+            } else {
+                 document.getElementById('save-status').innerText = '새 게임을 시작합니다.';
+            }
+
+            updateDisplay();
+            updatePetList(); 
+        }
+        
+        setInterval(saveGame, 10000); 
+
+        // 500ms마다 UI 업데이트 (쿨타임, 동생 타이머 관리) 
+        setInterval(function() {
+            const now = Date.now();
+            const grandmaArea = document.getElementById('grandma-click-area');
+
+            // 1. 할머니 쿨타임 관리
+            const elapsed = (now - lastGrandmaTime) / 1000;
+            const remaining = Math.max(0, grandmaCooldown - elapsed);
+            
+            const grandmaCooldownText = document.getElementById('grandma-cooldown-text');
+            
+            if (remaining > 0) {
+                grandmaArea.classList.add('on-cooldown');
+                grandmaArea.onclick = null; 
+                grandmaCooldownText.innerText = `${remaining.toFixed(0)}초`;
+            } else {
+                grandmaArea.classList.remove('on-cooldown');
+                grandmaArea.onclick = triggerGrandmaBonus; 
+                grandmaCooldownText.innerText = `사용 가능!`;
+            }
+
+            // 2. 동생 타이머 관리
+            const siblingArea = document.getElementById('sibling-click-area');
+            const siblingTimer = document.getElementById('sibling-timer');
+
+            if (siblingActiveUntil > now) {
+                const activeRemaining = Math.max(0, (siblingActiveUntil - now) / 1000);
+                siblingArea.style.display = 'inline-block';
+                siblingTimer.innerText = activeRemaining.toFixed(0) + '초';
+            } else {
+                siblingActiveUntil = 0; 
+                siblingArea.style.display = 'none';
+                siblingTimer.innerText = '0초';
+            }
+
+            updateDisplay();
+        }, 500); 
+    </script>
+
+</body>
+</html>
